@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String   @map("password_hash")
+  displayName  String?  @map("display_name")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("admins")
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  label       String
+  mark        String    @default("")
+  publisher   String    @default("")
+  unit        String    @default("")
+  blurb       String    @default("") @db.Text
+  cardImage   String?   @map("card_image")
+  bannerImage String?   @map("banner_image")
+  bannerAlt   String?   @map("banner_alt")
+  sortOrder   Int       @default(0) @map("sort_order")
+  isActive    Boolean   @default(true) @map("is_active")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  products    Product[]
+
+  @@map("categories")
+}
+
+model SiteContent {
+  id        String   @id
+  content   Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("site_content")
+}
+
+model Product {
+  id          String   @id
+  name        String
+  amount      Int      @default(0)
+  price       Int      @default(0)
+  salePrice   Int?     @map("sale_price")
+  image       String
+  images      String[] @default([])
+  sku         String?
+  stock       Int      @default(0)
+  description String   @default("") @db.Text
+  categoryId  String   @map("category_id")
+  category    Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  isActive    Boolean  @default(true) @map("is_active")
+  isNew       Boolean  @default(false) @map("is_new")
+  isRecommend Boolean  @default(false) @map("is_recommend")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("products")
+}
+
+model Order {
+  id         String      @id @default(cuid())
+  orderNo    String      @unique @map("order_no")
+  status     String      @default("paid")
+  totalBaht  Int         @map("total_baht")
+  playerName String      @map("player_name")
+  openId     String      @default("") @map("open_id")
+  note       String?     @db.Text
+  paidAt     DateTime?   @map("paid_at")
+  createdAt  DateTime    @default(now()) @map("created_at")
+  updatedAt  DateTime    @updatedAt @map("updated_at")
+  items      OrderItem[]
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id         String @id @default(cuid())
+  orderId    String @map("order_id")
+  order      Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId  String @map("product_id")
+  gameName   String @map("game_name")
+  name       String
+  image      String @default("")
+  priceBaht  Int    @map("price_baht")
+  quantity   Int
+  playerName String @map("player_name")
+  openId     String @map("open_id")
+
+  @@map("order_items")
+}

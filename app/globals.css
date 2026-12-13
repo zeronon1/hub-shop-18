@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-display), "Leelawadee UI", Tahoma, sans-serif;
+  --color-ground: #09060a;
+  --color-ground-2: #14090e;
+  --color-ink: #f7f2ef;
+  --color-muted: #cbb8b4;
+  --color-ember: #ff2d35;
+  --color-ember-deep: #c41018;
+  --color-gold: #f5c14a;
+  --color-red: #dc2626;
+  --color-red-dark: #b91c1c;
+  --color-red-light: #fef2f2;
+}
+
+.admin-shell {
+  background: #f9fafb;
+  color: #0a0a0a;
+  font-family: var(--font-inter), var(--font-noto-sans-thai), sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.admin-shell :is(h1, h2, h3, h4, h5, h6, button, input, textarea, select) {
+  font-family: inherit;
+}
+
+.admin-shell :is(h1, h2, h3, h4, h5, h6) {
+  letter-spacing: -0.01em;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-ground);
+  color: var(--color-ink);
+  min-height: 100vh;
+}
+
+::selection {
+  background: #c41018;
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid #f5c14a;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
