@@ -1,6 +1,7 @@
 import { unstable_noStore as noStore } from "next/cache";
 import { db } from "@/lib/db";
 import { defaultPackImage, findGame, games, type Game, type Pack } from "@/lib/catalog";
+import { toPlayerIdField } from "@/lib/id-field";
 import { getProductEffectivePrice, isProductOnSale } from "@/lib/pricing";
 
 type ProductRow = {
@@ -24,6 +25,15 @@ type CategoryRow = {
   bannerImage: string | null;
   bannerAlt: string | null;
   isActive: boolean;
+  idField: {
+    label: string;
+    hint: string;
+    placeholder: string;
+    kind: string;
+    minLength: number;
+    maxLength: number;
+    isActive: boolean;
+  } | null;
   products: ProductRow[];
 };
 
@@ -59,6 +69,7 @@ function mapGame(row: CategoryRow): Game {
           alt: row.bannerAlt || `เติม${row.label}`,
         }
       : undefined,
+    idField: toPlayerIdField(row.idField),
     packs: row.products.map((product) => mapPack(product, row.unit)),
   };
 }
@@ -73,6 +84,7 @@ export async function listGames() {
       where: { isActive: true },
       orderBy: [{ sortOrder: "asc" }, { label: "asc" }],
       include: {
+        idField: true,
         products: {
           where: { isActive: true },
           orderBy: productOrder,
@@ -97,6 +109,7 @@ export async function getGame(slug: string) {
     const row = await db.category.findUnique({
       where: { slug },
       include: {
+        idField: true,
         products: {
           where: { isActive: true },
           orderBy: productOrder,

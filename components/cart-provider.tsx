@@ -10,6 +10,7 @@ export type CartItem = {
   price: number;
   player?: string;
   uid: string;
+  idLabel?: string;
   qty: number;
 };
 
@@ -18,13 +19,19 @@ type CartContextValue = {
   count: number;
   total: number;
   add: (item: Omit<CartItem, "qty"> & { qty?: number }) => void;
-  setQty: (id: string, uid: string, qty: number) => void;
-  remove: (id: string, uid: string) => void;
+  setQty: (id: string, uid: string, qty: number, player?: string) => void;
+  remove: (id: string, uid: string, player?: string) => void;
   clear: () => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
 const STORAGE_KEY = "infinity-topup-cart";
+
+function sameLine(row: CartItem, id: string, uid: string, player?: string) {
+  if (row.id !== id) return false;
+  if (uid || row.uid) return row.uid === uid;
+  return (row.player ?? "") === (player ?? "");
+}
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
@@ -56,24 +63,24 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       add: (item) => {
         const qty = item.qty && item.qty > 0 ? item.qty : 1;
         setItems((prev) => {
-          const found = prev.find((row) => row.id === item.id && row.uid === item.uid);
+          const found = prev.find((row) => sameLine(row, item.id, item.uid, item.player));
           if (!found) return [...prev, { ...item, qty }];
           return prev.map((row) =>
-            row.id === item.id && row.uid === item.uid
-              ? { ...row, qty: row.qty + qty, player: item.player || row.player }
+            sameLine(row, item.id, item.uid, item.player)
+              ? { ...row, qty: row.qty + qty, player: item.player || row.player, idLabel: item.idLabel || row.idLabel }
               : row,
           );
         });
       },
-      setQty: (id, uid, qty) => {
+      setQty: (id, uid, qty, player) => {
         setItems((prev) =>
           qty < 1
-            ? prev.filter((row) => !(row.id === id && row.uid === uid))
-            : prev.map((row) => (row.id === id && row.uid === uid ? { ...row, qty } : row)),
+            ? prev.filter((row) => !sameLine(row, id, uid, player))
+            : prev.map((row) => (sameLine(row, id, uid, player) ? { ...row, qty } : row)),
         );
       },
-      remove: (id, uid) => {
-        setItems((prev) => prev.filter((row) => !(row.id === id && row.uid === uid)));
+      remove: (id, uid, player) => {
+        setItems((prev) => prev.filter((row) => !sameLine(row, id, uid, player)));
       },
       clear: () => setItems([]),
     };

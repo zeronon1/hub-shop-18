@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCart } from "@/components/cart-provider";
 import { UiIcon } from "@/components/ui-icon";
 import { bahtMark, type Game } from "@/lib/catalog";
+import { playerIdError } from "@/lib/id-field";
 
 function PackArt({ src, large = false }: { src: string; large?: boolean }) {
   return (
@@ -57,10 +58,10 @@ function GamepadIcon() {
 const panel =
   "rounded-2xl border border-[#ff2d36]/75 bg-[#070709]/92 shadow-[0_0_28px_rgba(255,20,32,0.16),inset_0_0_48px_rgba(90,0,12,0.28)]";
 
-const field =
+const fieldClass =
   "h-11 w-full rounded-lg border border-white/12 bg-black/75 pr-3 pl-10 text-sm text-white outline-none placeholder:text-white/35 focus:border-[#ff2d36]";
 
-export function PackPicker({ game, openIdHint }: { game: Game; openIdHint: string }) {
+export function PackPicker({ game }: { game: Game }) {
   const router = useRouter();
   const { add } = useCart();
   const [packId, setPackId] = useState(game.packs.at(-1)?.id ?? "");
@@ -68,6 +69,7 @@ export function PackPicker({ game, openIdHint }: { game: Game; openIdHint: strin
   const [player, setPlayer] = useState("");
   const [uid, setUid] = useState("");
   const [message, setMessage] = useState("");
+  const field = game.idField;
   const selected = game.packs.find((pack) => pack.id === packId) ?? null;
   const line = selected ? selected.price * qty : 0;
   const discount = selected ? Math.max(0, selected.listPrice - selected.price) * qty : 0;
@@ -82,14 +84,17 @@ export function PackPicker({ game, openIdHint }: { game: Game; openIdHint: strin
           return;
         }
         const name = player.trim();
-        const openId = uid.trim();
         if (name.length < 2) {
           setMessage("กรอกชื่อผู้เล่นอย่างน้อย 2 ตัวอักษร");
           return;
         }
-        if (!/^\d{5,15}$/.test(openId)) {
-          setMessage("Open ID เป็นตัวเลข 5 ถึง 15 หลัก");
-          return;
+        const openId = field ? uid.trim() : "";
+        if (field) {
+          const problem = playerIdError(openId, field);
+          if (problem) {
+            setMessage(problem);
+            return;
+          }
         }
         add({
           id: selected.id,
@@ -99,6 +104,7 @@ export function PackPicker({ game, openIdHint }: { game: Game; openIdHint: strin
           price: selected.price,
           player: name,
           uid: openId,
+          idLabel: field?.label ?? "",
           qty,
         });
         router.push("/cart");
@@ -196,46 +202,54 @@ export function PackPicker({ game, openIdHint }: { game: Game; openIdHint: strin
                   setMessage("");
                 }}
                 placeholder="กรอกชื่อผู้เล่น / ชื่อเกม"
-                className={field}
+                className={fieldClass}
               />
             </span>
           </label>
-          <label className="mt-3 block text-sm" htmlFor="open-id">
-            <span className="flex items-center gap-1.5">
-              Open ID (UID)
-              <button
-                type="button"
-                className="group relative grid h-5 w-5 place-items-center rounded-full border border-white/25 text-[11px] text-white/80"
-                aria-label="Open ID คือตัวเลขในโปรไฟล์เกม"
-              >
-                i
-                <span
-                  role="tooltip"
-                  className="pointer-events-none absolute top-7 left-1/2 z-10 hidden w-52 -translate-x-1/2 rounded-lg bg-black px-3 py-2 text-left text-xs leading-5 font-normal text-white shadow-lg group-hover:block group-focus:block"
-                >
-                  {openIdHint}
-                </span>
-              </button>
-            </span>
-            <span className="relative mt-1.5 block">
-              <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-white/70">
-                <GamepadIcon />
+          {field ? (
+            <label className="mt-3 block text-sm" htmlFor="player-id">
+              <span className="flex items-center gap-1.5">
+                {field.label}
+                {field.hint ? (
+                  <button
+                    type="button"
+                    className="group relative grid h-5 w-5 place-items-center rounded-full border border-white/25 text-[11px] text-white/80"
+                    aria-label={field.hint}
+                  >
+                    i
+                    <span
+                      role="tooltip"
+                      className="pointer-events-none absolute top-7 left-1/2 z-10 hidden w-52 -translate-x-1/2 rounded-lg bg-black px-3 py-2 text-left text-xs leading-5 font-normal text-white shadow-lg group-hover:block group-focus:block"
+                    >
+                      {field.hint}
+                    </span>
+                  </button>
+                ) : null}
               </span>
-              <input
-                id="open-id"
-                inputMode="numeric"
-                autoComplete="off"
-                maxLength={15}
-                value={uid}
-                onChange={(event) => {
-                  setUid(event.target.value.replace(/\D/g, "").slice(0, 15));
-                  setMessage("");
-                }}
-                placeholder="กรอก Open ID (ตัวเลขเท่านั้น)"
-                className={field}
-              />
-            </span>
-          </label>
+              <span className="relative mt-1.5 block">
+                <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-white/70">
+                  <GamepadIcon />
+                </span>
+                <input
+                  id="player-id"
+                  inputMode={field.kind === "digits" ? "numeric" : "text"}
+                  autoComplete="off"
+                  maxLength={field.maxLength}
+                  value={uid}
+                  onChange={(event) => {
+                    const next =
+                      field.kind === "digits"
+                        ? event.target.value.replace(/\D/g, "").slice(0, field.maxLength)
+                        : event.target.value.slice(0, field.maxLength);
+                    setUid(next);
+                    setMessage("");
+                  }}
+                  placeholder={field.placeholder || `กรอก ${field.label}`}
+                  className={fieldClass}
+                />
+              </span>
+            </label>
+          ) : null}
         </section>
 
         <section className={`${panel} p-4`}>

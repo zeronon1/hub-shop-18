@@ -56,7 +56,7 @@ export default function CartPage() {
           <ul className="space-y-3">
             {items.map((item) => (
               <li
-                key={`${item.id}-${item.uid}`}
+                key={`${item.id}-${item.uid}-${item.player ?? ""}`}
                 className="rounded-2xl border border-white/10 bg-ground-2 px-4 py-4"
               >
                 <div className="flex items-start justify-between gap-3">
@@ -65,14 +65,13 @@ export default function CartPage() {
                       {item.game} · {item.name}
                     </p>
                     <p className="mt-1 text-sm text-muted">
-                      {item.player ? `${item.player} · ` : null}
-                      Open ID {item.uid}
+                      {[item.player, item.uid ? `${item.idLabel || "Open ID"} ${item.uid}` : null].filter(Boolean).join(" · ")}
                     </p>
                     <p className="mt-1 text-sm font-semibold text-gold">{baht(item.price)}</p>
                   </div>
                   <button
                     type="button"
-                    onClick={() => remove(item.id, item.uid)}
+                    onClick={() => remove(item.id, item.uid, item.player)}
                     className="text-sm text-white/70 underline-offset-4 hover:underline"
                   >
                     ลบ
@@ -82,7 +81,7 @@ export default function CartPage() {
                   <button
                     type="button"
                     aria-label="ลดจำนวน"
-                    onClick={() => setQty(item.id, item.uid, item.qty - 1)}
+                    onClick={() => setQty(item.id, item.uid, item.qty - 1, item.player)}
                     className="grid h-11 w-11 place-items-center rounded-full border border-white/15"
                   >
                     −
@@ -91,7 +90,7 @@ export default function CartPage() {
                   <button
                     type="button"
                     aria-label="เพิ่มจำนวน"
-                    onClick={() => setQty(item.id, item.uid, item.qty + 1)}
+                    onClick={() => setQty(item.id, item.uid, item.qty + 1, item.player)}
                     className="grid h-11 w-11 place-items-center rounded-full border border-white/15"
                   >
                     +

@@ -32,11 +32,31 @@ model Category {
   bannerAlt   String?   @map("banner_alt")
   sortOrder   Int       @default(0) @map("sort_order")
   isActive    Boolean   @default(true) @map("is_active")
+  idFieldId   String?   @map("id_field_id")
+  idField     IdField?  @relation(fields: [idFieldId], references: [id], onDelete: Restrict)
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
   products    Product[]
 
+  @@index([idFieldId])
   @@map("categories")
+}
+
+model IdField {
+  id          String     @id @default(cuid())
+  label       String
+  hint        String     @default("") @db.Text
+  placeholder String     @default("")
+  kind        String     @default("digits")
+  minLength   Int        @default(5) @map("min_length")
+  maxLength   Int        @default(15) @map("max_length")
+  sortOrder   Int        @default(0) @map("sort_order")
+  isActive    Boolean    @default(true) @map("is_active")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+  categories  Category[]
+
+  @@map("id_fields")
 }
 
 model SiteContent {
@@ -75,9 +95,10 @@ model Order {
   orderNo    String      @unique @map("order_no")
   status     String      @default("paid")
   totalBaht  Int         @map("total_baht")
-  playerName String      @map("player_name")
-  openId     String      @default("") @map("open_id")
-  note       String?     @db.Text
+  playerName   String      @map("player_name")
+  openId       String      @default("") @map("open_id")
+  idFieldLabel String      @default("") @map("id_field_label")
+  note         String?     @db.Text
   paidAt     DateTime?   @map("paid_at")
   createdAt  DateTime    @default(now()) @map("created_at")
   updatedAt  DateTime    @updatedAt @map("updated_at")
@@ -98,8 +119,9 @@ model OrderItem {
   image      String @default("")
   priceBaht  Int    @map("price_baht")
   quantity   Int
-  playerName String @map("player_name")
-  openId     String @map("open_id")
+  playerName   String @map("player_name")
+  openId       String @map("open_id")
+  idFieldLabel String @default("") @map("id_field_label")
 
   @@map("order_items")
 }

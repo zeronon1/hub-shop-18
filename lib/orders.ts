@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { playerIdError, toPlayerIdField } from "@/lib/id-field";
 import { getProductEffectivePrice } from "@/lib/pricing";
 
 export const ORDER_STATUSES = ["pending", "paid", "failed", "cancelled", "shipped"] as const;
@@ -26,6 +27,7 @@ export type OrderLine = {
   quantity: number;
   playerName: string;
   openId: string;
+  idFieldLabel: string;
 };
 
 export type Order = {
@@ -34,6 +36,7 @@ export type Order = {
   totalBaht: number;
   playerName: string;
   openId: string;
+  idFieldLabel: string;
   note?: string;
   createdAt: string;
   paidAt?: string;
@@ -46,6 +49,7 @@ type OrderRow = {
   totalBaht: number;
   playerName: string;
   openId: string;
+  idFieldLabel: string;
   note: string | null;
   paidAt: Date | null;
   createdAt: Date;
@@ -59,6 +63,7 @@ function mapOrder(row: OrderRow): Order {
     totalBaht: row.totalBaht,
     playerName: row.playerName,
     openId: row.openId,
+    idFieldLabel: row.idFieldLabel,
     note: row.note ?? undefined,
     createdAt: row.createdAt.toISOString(),
     paidAt: row.paidAt?.toISOString(),
@@ -71,6 +76,7 @@ function mapOrder(row: OrderRow): Order {
       quantity: item.quantity,
       playerName: item.playerName,
       openId: item.openId,
+      idFieldLabel: item.idFieldLabel,
     })),
   };
 }
@@ -146,12 +152,11 @@ export async function createTestOrder(lines: CheckoutLine[]): Promise<Order> {
       throw new Error("จำนวนสินค้าไม่ถูกต้อง");
     }
     if (line.playerName.length < 2) throw new Error("กรอกชื่อผู้เล่นอย่างน้อย 2 ตัวอักษร");
-    if (!/^\d{5,15}$/.test(line.openId)) throw new Error("Open ID เป็นตัวเลข 5 ถึง 15 หลัก");
   }
 
   const products = await db.product.findMany({
     where: { id: { in: normalized.map((line) => line.productId) }, isActive: true },
-    include: { category: true },
+    include: { category: { include: { idField: true } } },
   });
   const byId = new Map(products.map((product) => [product.id, product]));
 
@@ -159,18 +164,26 @@ export async function createTestOrder(lines: CheckoutLine[]): Promise<Order> {
     const product = byId.get(line.productId);
     if (!product) throw new Error("มีสินค้าที่ปิดขายหรือไม่พบในระบบ");
     if (product.stock < line.quantity) throw new Error(`${product.name} คงเหลือไม่พอ`);
+    const field = toPlayerIdField(product.category.idField);
+    if (field) {
+      const problem = playerIdError(line.openId, field);
+      if (problem) throw new Error(problem);
+    }
     return {
       product,
       quantity: line.quantity,
       playerName: line.playerName,
-      openId: line.openId,
+      openId: field ? line.openId : "",
+      idFieldLabel: field?.label ?? "",
       priceBaht: getProductEffectivePrice(product.price, product.salePrice),
     };
   });
 
   const totalBaht = items.reduce((sum, item) => sum + item.priceBaht * item.quantity, 0);
   const uniquePlayers = [...new Set(items.map((item) => item.playerName))];
-  const uniqueIds = [...new Set(items.map((item) => item.openId))];
+  const filledIds = items.filter((item) => item.openId);
+  const uniqueIds = [...new Set(filledIds.map((item) => item.openId))];
+  const uniqueLabels = [...new Set(filledIds.map((item) => item.idFieldLabel))];
   const paidAt = new Date();
 
   const created = await db.$transaction(async (tx) => {
@@ -189,6 +202,7 @@ export async function createTestOrder(lines: CheckoutLine[]): Promise<Order> {
         totalBaht,
         playerName: uniquePlayers.length === 1 ? uniquePlayers[0] : "หลายบัญชี",
         openId: uniqueIds.length === 1 ? uniqueIds[0] : "",
+        idFieldLabel: uniqueIds.length === 1 && uniqueLabels.length === 1 ? uniqueLabels[0] : "",
         note: "สร้างจากระบบทดสอบ ยังไม่ผ่านเกตเวย์ชำระเงิน",
         paidAt,
         items: {
@@ -201,6 +215,7 @@ export async function createTestOrder(lines: CheckoutLine[]): Promise<Order> {
             quantity: item.quantity,
             playerName: item.playerName,
             openId: item.openId,
+            idFieldLabel: item.idFieldLabel,
           })),
         },
       },

@@ -17,6 +17,7 @@ const navItems = [
   { href: "/admin/seo", label: "ตั้งค่า SEO" },
   { href: "/admin/products", label: "จัดการสินค้า" },
   { href: "/admin/categories", label: "จัดการหมวดหมู่" },
+  { href: "/admin/id-fields", label: "ช่องกรอกไอดี" },
   { href: "/admin/admins", label: "จัดการ Admin" },
   { href: "/admin/change-password", label: "เปลี่ยนรหัสผ่าน" },
 ] as const;

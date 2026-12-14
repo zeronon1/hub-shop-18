@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { baht } from "@/lib/catalog";
+import { orderIdSummary } from "@/lib/id-field";
 import { ORDER_STATUS_LABELS, ORDER_STATUSES, type Order, type OrderStatus } from "@/lib/orders";
 
 function formatDate(iso: string) {
@@ -49,7 +50,7 @@ export default function OrdersClient() {
     const query = search.trim().toLowerCase();
     if (!query) return orders;
     return orders.filter((order) =>
-      [order.orderNo, order.playerName, order.openId, ...order.items.flatMap((item) => [item.playerName, item.openId, item.gameName, item.name])]
+      [order.orderNo, order.playerName, order.openId, order.idFieldLabel, ...order.items.flatMap((item) => [item.playerName, item.openId, item.idFieldLabel, item.gameName, item.name])]
         .join(" ")
         .toLowerCase()
         .includes(query),
@@ -72,7 +73,7 @@ export default function OrdersClient() {
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="เลขคำสั่งซื้อ, ชื่อผู้เล่น, Open ID..."
+            placeholder="เลขคำสั่งซื้อ, ชื่อผู้เล่น, รหัสไอดี..."
             className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-red focus:ring-2 focus:ring-red/20"
           />
         </div>
@@ -117,7 +118,7 @@ export default function OrdersClient() {
                     <td className="px-4 py-3 font-medium text-gray-900">{order.orderNo}</td>
                     <td className="px-4 py-3">
                       <div>{order.playerName}</div>
-                      <div className="text-xs text-gray-500">{order.openId || "หลาย Open ID"}</div>
+                      <div className="text-xs text-gray-500">{orderIdSummary(order) || "ไม่ใช้รหัส"}</div>
                     </td>
                     <td className="px-4 py-3 font-semibold">{baht(order.totalBaht)}</td>
                     <td className="px-4 py-3">

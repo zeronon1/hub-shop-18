@@ -8,7 +8,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ order });
   } catch (error) {
     const message = error instanceof Error ? error.message : "สั่งซื้อไม่สำเร็จ";
-    const status = message.includes("คงเหลือ") || message.includes("กรอก") || message.includes("ไม่มี") || message.includes("ไม่พบ") || message.includes("ไม่ถูกต้อง") || message.includes("Open ID")
+    const status = /คงเหลือ|กรอก|ไม่มี|ไม่พบ|ไม่ถูกต้อง|ตัวเลข|ตัวอักษร/.test(message)
       ? 400
       : 500;
     if (status === 500) console.error("Failed to create order:", error);

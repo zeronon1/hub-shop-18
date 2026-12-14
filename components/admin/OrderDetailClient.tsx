@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { baht } from "@/lib/catalog";
+import { formatStoredPlayerId, orderIdSummary } from "@/lib/id-field";
 import { ORDER_STATUS_LABELS, ORDER_STATUSES, type Order, type OrderStatus } from "@/lib/orders";
 
 function formatDate(iso?: string) {
@@ -60,6 +61,8 @@ export default function OrderDetailClient({ orderNo }: { orderNo: string }) {
 
   if (loading) return <p className="text-sm text-gray-500">กำลังโหลด...</p>;
 
+  const idSummary = order ? orderIdSummary(order) : "";
+
   if (!order) {
     return (
       <div>
@@ -110,8 +113,8 @@ export default function OrderDetailClient({ orderNo }: { orderNo: string }) {
               <dd className="font-medium">{order.playerName}</dd>
             </div>
             <div>
-              <dt className="text-gray-500">Open ID</dt>
-              <dd className="font-medium">{order.openId || "ดูในรายการสินค้า"}</dd>
+              <dt className="text-gray-500">รหัสผู้เล่น</dt>
+              <dd className="font-medium">{idSummary === "หลายรหัส" ? "ดูในรายการสินค้า" : idSummary || "ไม่ใช้รหัส"}</dd>
             </div>
             <div>
               <dt className="text-gray-500">หมายเหตุ</dt>
@@ -143,13 +146,15 @@ export default function OrderDetailClient({ orderNo }: { orderNo: string }) {
         <h2 className="border-b border-gray-100 px-6 py-4 text-base font-bold">สินค้า</h2>
         <ul className="divide-y divide-gray-100">
           {order.items.map((item) => (
-            <li key={`${item.productId}-${item.openId}`} className="flex items-center justify-between gap-4 px-6 py-4 text-sm">
+            <li key={`${item.productId}-${item.playerName}-${item.openId}`} className="flex items-center justify-between gap-4 px-6 py-4 text-sm">
               <div>
                 <p className="font-medium">
                   {item.gameName} · {item.name}
                 </p>
                 <p className="text-gray-500">
-                  {item.playerName} · Open ID {item.openId}
+                  {item.openId
+                    ? `${item.playerName} · ${formatStoredPlayerId(item.idFieldLabel, item.openId)}`
+                    : item.playerName}
                 </p>
                 <p className="text-gray-500">
                   {baht(item.priceBaht)} × {item.quantity}

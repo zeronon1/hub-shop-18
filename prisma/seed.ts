@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { games } from "../lib/catalog";
+import { ensureDefaultIdField } from "./ensure-id-field";
 
 function loadEnvFile() {
   if (process.env.DATABASE_URL) return;
@@ -50,6 +51,8 @@ async function main() {
     },
   });
 
+  const idFieldId = await ensureDefaultIdField(prisma);
+
   for (const [index, game] of games.entries()) {
     const category = await prisma.category.upsert({
       where: { slug: game.slug },
@@ -77,6 +80,7 @@ async function main() {
         bannerAlt: game.banner?.alt ?? null,
         sortOrder: index,
         isActive: true,
+        idFieldId,
       },
     });
 

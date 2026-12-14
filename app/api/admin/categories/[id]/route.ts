@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { revalidateCatalog } from "@/lib/admin/revalidate-catalog";
+import { resolveIdFieldId } from "@/lib/admin/id-fields";
 import { slugify } from "@/lib/admin/slug";
 
 type RouteContext = {
@@ -13,6 +14,11 @@ function clean(value: string | null | undefined) {
   return text.length > 0 ? text : null;
 }
 
+const categoryInclude = {
+  idField: { select: { id: true, label: true, hint: true, isActive: true } },
+  _count: { select: { products: true } },
+} as const;
+
 export async function GET(_request: Request, context: RouteContext) {
   const session = await getSession();
   if (!session) {
@@ -22,7 +28,7 @@ export async function GET(_request: Request, context: RouteContext) {
   const { id } = await context.params;
   const category = await db.category.findUnique({
     where: { id },
-    include: { _count: { select: { products: true } } },
+    include: categoryInclude,
   });
 
   if (!category) {
@@ -53,6 +59,7 @@ export async function PUT(request: Request, context: RouteContext) {
       bannerAlt?: string | null;
       sortOrder?: number;
       isActive?: boolean;
+      idFieldId?: string | null;
     };
 
     const category = await db.category.findUnique({ where: { id } });
@@ -72,6 +79,15 @@ export async function PUT(request: Request, context: RouteContext) {
       }
     }
 
+    let idFieldId: string | null | undefined;
+    if (body.idFieldId !== undefined) {
+      const idField = await resolveIdFieldId(body.idFieldId);
+      if ("error" in idField) {
+        return NextResponse.json({ error: idField.error }, { status: 400 });
+      }
+      idFieldId = idField.id;
+    }
+
     const updated = await db.category.update({
       where: { id },
       data: {
@@ -86,7 +102,9 @@ export async function PUT(request: Request, context: RouteContext) {
         ...(body.bannerAlt !== undefined ? { bannerAlt: clean(body.bannerAlt) } : {}),
         ...(body.sortOrder !== undefined ? { sortOrder: body.sortOrder } : {}),
         ...(body.isActive !== undefined ? { isActive: body.isActive } : {}),
+        ...(idFieldId !== undefined ? { idFieldId } : {}),
       },
+      include: categoryInclude,
     });
 
     revalidateCatalog([category.slug, updated.slug]);

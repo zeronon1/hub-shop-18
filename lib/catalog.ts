@@ -1,3 +1,5 @@
+import { defaultPlayerIdField, type PlayerIdField } from "@/lib/id-field";
+
 export const defaultPackImage = "/products/product-pack-coupon-blue-cards.png";
 
 export type Pack = {
@@ -27,6 +29,7 @@ export type Game = {
   image: string;
   card: string;
   banner?: GameBanner;
+  idField: PlayerIdField | null;
   packs: Pack[];
 };
 
@@ -82,7 +85,7 @@ function packsFor(slug: string, unit: string, images: Partial<Record<number, str
   }));
 }
 
-type GameSource = Omit<Game, "packs"> & {
+type GameSource = Omit<Game, "packs" | "idField"> & {
   packImages?: Partial<Record<number, string>>;
 };
 
@@ -197,6 +200,7 @@ const gameList: GameSource[] = [
 
 export const games: Game[] = gameList.map(({ packImages, ...game }) => ({
   ...game,
+  idField: defaultPlayerIdField,
   packs: packsFor(game.slug, game.unit, packImages),
 }));
 

@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { PackPicker } from "@/components/pack-picker";
 import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { getGame } from "@/lib/cms/games";
-import { getTopupFormContent } from "@/lib/cms/topup-form";
 import { buildPageJsonLd, getSiteSeo } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +19,7 @@ export async function generateMetadata({
 
 export default async function GamePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [game, seo, topupForm] = await Promise.all([getGame(slug), getSiteSeo(), getTopupFormContent()]);
+  const [game, seo] = await Promise.all([getGame(slug), getSiteSeo()]);
   if (!game) notFound();
 
   return (
@@ -49,7 +48,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
           // eslint-disable-next-line @next/next/no-img-element
           <img src={game.banner.src} alt={game.banner.alt} className="mb-4 h-auto w-full rounded-2xl" />
         ) : null}
-        <PackPicker key={game.slug} game={game} openIdHint={topupForm.openIdHint} />
+        <PackPicker key={game.slug} game={game} />
       </div>
     </section>
   );

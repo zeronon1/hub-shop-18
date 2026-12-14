@@ -4,6 +4,13 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import ImageUpload from "@/components/admin/ImageUpload";
 
+type IdFieldOption = {
+  id: string;
+  label: string;
+  hint: string;
+  isActive: boolean;
+};
+
 type CategoryRecord = {
   id: string;
   slug: string;
@@ -17,6 +24,8 @@ type CategoryRecord = {
   bannerAlt: string | null;
   sortOrder: number;
   isActive: boolean;
+  idFieldId: string | null;
+  idField?: { id: string; label: string; hint: string; isActive: boolean } | null;
   _count?: { products: number };
 };
 
@@ -32,6 +41,7 @@ type FormState = {
   bannerAlt: string;
   sortOrder: string;
   isActive: boolean;
+  idFieldId: string;
 };
 
 const emptyForm: FormState = {
@@ -46,6 +56,7 @@ const emptyForm: FormState = {
   bannerAlt: "",
   sortOrder: "0",
   isActive: true,
+  idFieldId: "",
 };
 
 const fieldClass =
@@ -64,7 +75,12 @@ function toForm(category: CategoryRecord): FormState {
     bannerAlt: category.bannerAlt ?? "",
     sortOrder: String(category.sortOrder),
     isActive: category.isActive,
+    idFieldId: category.idFieldId ?? "",
   };
+}
+
+function defaultFieldId(fields: IdFieldOption[]) {
+  return fields.find((field) => field.isActive && field.label === "Open ID")?.id ?? "";
 }
 
 export default function CategoriesClient() {
@@ -74,15 +90,21 @@ export default function CategoriesClient() {
   const [form, setForm] = useState<FormState>(emptyForm);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [idFields, setIdFields] = useState<IdFieldOption[]>([]);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
   const loadCategories = async () => {
     setLoading(true);
-    const response = await fetch("/api/admin/categories");
-    const data = (await response.json()) as { categories?: CategoryRecord[]; error?: string };
-    if (response.ok) setCategories(data.categories ?? []);
+    const [categoryResponse, fieldResponse] = await Promise.all([
+      fetch("/api/admin/categories"),
+      fetch("/api/admin/id-fields"),
+    ]);
+    const data = (await categoryResponse.json()) as { categories?: CategoryRecord[]; error?: string };
+    const fieldData = (await fieldResponse.json()) as { fields?: IdFieldOption[]; error?: string };
+    if (categoryResponse.ok) setCategories(data.categories ?? []);
     else setError(data.error ?? "โหลดหมวดหมู่ไม่สำเร็จ");
+    if (fieldResponse.ok) setIdFields(fieldData.fields ?? []);
     setLoading(false);
   };
 
@@ -108,6 +130,7 @@ export default function CategoriesClient() {
       bannerAlt: form.bannerAlt || null,
       sortOrder: Number(form.sortOrder) || 0,
       isActive: form.isActive,
+      idFieldId: form.idFieldId || null,
     };
 
     try {
@@ -152,7 +175,7 @@ export default function CategoriesClient() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">จัดการหมวดหมู่</h1>
           <p className="mt-1 text-sm text-gray-500">
-            แต่ละหมวดหมู่คือหนึ่งเกม ลูกค้ากรอกชื่อผู้เล่นและ Open ID ตอนสั่งซื้อ
+            แต่ละหมวดหมู่คือหนึ่งเกม เลือกช่องกรอกไอดีได้หนึ่งแบบ หรือไม่แสดงช่องนั้น
           </p>
         </div>
         <button
@@ -160,7 +183,7 @@ export default function CategoriesClient() {
           onClick={() => {
             setMode("create");
             setEditingId(null);
-            setForm(emptyForm);
+            setForm({ ...emptyForm, idFieldId: defaultFieldId(idFields) });
             setError("");
             setMessage("");
           }}
@@ -221,6 +244,26 @@ export default function CategoriesClient() {
                 className={fieldClass}
                 placeholder="คูปอง, เพชร, UC"
               />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-sm font-medium">ช่องกรอกไอดี</label>
+              <select
+                value={form.idFieldId}
+                onChange={(event) => setForm({ ...form, idFieldId: event.target.value })}
+                className={fieldClass}
+              >
+                <option value="">ไม่แสดง</option>
+                {idFields.map((field) => (
+                  <option key={field.id} value={field.id}>
+                    {field.label}
+                    {field.isActive ? "" : " (ปิดใช้งาน)"}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-gray-500">
+                {idFields.find((field) => field.id === form.idFieldId)?.hint ||
+                  "ลูกค้าจะไม่เห็นช่องกรอกรหัสในเกมนี้"}
+              </p>
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium">ลำดับ</label>
@@ -303,6 +346,7 @@ export default function CategoriesClient() {
               <th className="px-4 py-3 font-medium">รูป</th>
               <th className="px-4 py-3 font-medium">เกม</th>
               <th className="px-4 py-3 font-medium">หน่วย</th>
+              <th className="px-4 py-3 font-medium">ช่องไอดี</th>
               <th className="px-4 py-3 font-medium">แพ็ก</th>
               <th className="px-4 py-3 font-medium">สถานะ</th>
               <th className="px-4 py-3 font-medium">จัดการ</th>
@@ -311,13 +355,13 @@ export default function CategoriesClient() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
+                <td colSpan={7} className="px-4 py-8 text-center text-gray-500">
                   กำลังโหลด...
                 </td>
               </tr>
             ) : categories.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
+                <td colSpan={7} className="px-4 py-8 text-center text-gray-500">
                   ยังไม่มีหมวดหมู่
                 </td>
               </tr>
@@ -344,6 +388,7 @@ export default function CategoriesClient() {
                       <p className="text-xs text-gray-400">{category.slug}</p>
                     </td>
                     <td className="px-4 py-3">{category.unit || "-"}</td>
+                    <td className="px-4 py-3">{category.idField?.label || "ไม่แสดง"}</td>
                     <td className="px-4 py-3">{category._count?.products ?? 0}</td>
                     <td className="px-4 py-3">
                       <span
